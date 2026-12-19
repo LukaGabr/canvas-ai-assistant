@@ -6,6 +6,9 @@ chrome.sidePanel
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
+const ANNOUNCEMENTS_END_DATE_DAYS_AHEAD = 7;
+const ANNOUNCEMENTS_START_DATE = "2025-01-01";
+
 const CLAUDE_API_URL = "https://api.anthropic.com/v1/messages";
 const CLAUDE_MODEL = "claude-sonnet-5";
 
@@ -130,6 +133,7 @@ async function getBaseUrl() {
 
 async function indexAllCourses(reportProgress = async () => {}) {
   const BASE_URL = await getBaseUrl();
+  const announcementsEndDate = new Date(Date.now() + ANNOUNCEMENTS_END_DATE_DAYS_AHEAD * ONE_DAY_MS).toISOString().slice(0, 10);
   const courses = await fetchJSON(`${BASE_URL}/courses?enrollment_state=active`);
   console.log(`Found ${courses.length} courses`);
   await reportProgress(0, courses.length);
@@ -195,7 +199,7 @@ async function indexAllCourses(reportProgress = async () => {}) {
     let announcements = [];
     try {
       const rawAnnouncements = await fetchJSON(
-        `${BASE_URL}/announcements?context_codes[]=course_${course.id}`
+        `${BASE_URL}/announcements?context_codes[]=course_${course.id}&start_date=${ANNOUNCEMENTS_START_DATE}&end_date=${announcementsEndDate}&per_page=100`
       );
       announcements = (Array.isArray(rawAnnouncements) ? rawAnnouncements : []).map(a => ({
         title: a.title,
